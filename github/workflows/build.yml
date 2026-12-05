@@ -1,0 +1,55 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          mkdir app
+          unzip -q nur-app.zip -d app
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build APK
+        working-directory: app
+        run: |
+          npm install
+          npm run build
+          if [ -f ../adhan.mp3 ]; then
+            mkdir -p android/app/src/main/res/raw
+            cp ../adhan.mp3 android/app/src/main/res/raw/adhan.mp3
+            echo 'window.NUR_HAS_ADHAN = true;' > www/flags.js
+          fi
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../Nur-${{ github.run_number }}.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v1.1.${{ github.run_number }}" "Nur-${{ github.run_number }}.apk" \
+            --title "Nur 1.1.${{ github.run_number }}" \
+            --notes "حمّل ملف APK وثبّته على جوالك"
