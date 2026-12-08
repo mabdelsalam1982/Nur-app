@@ -36,8 +36,10 @@ jobs:
             echo "::error::Secret NUR_DEBUG_KEYSTORE is missing. Add it under Settings > Secrets and variables > Actions, otherwise every APK gets a different signature and won't install over the previous one."
             exit 1
           fi
-          mkdir -p ~/.android
-          echo "$KS" | base64 -d > ~/.android/debug.keystore
+          echo "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/nur.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/nur.keystore" -storepass android -alias androiddebugkey > /dev/null \
+            || { echo "::error::NUR_DEBUG_KEYSTORE is not a valid keystore. Paste the whole content of NUR_DEBUG_KEYSTORE.txt again."; exit 1; }
+          echo "NUR_KEYSTORE=$RUNNER_TEMP/nur.keystore" >> "$GITHUB_ENV"
 
       - name: Build APK
         working-directory: app
