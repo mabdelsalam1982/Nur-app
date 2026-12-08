@@ -49,6 +49,7 @@ jobs:
             cp ../adhan.mp3 android/app/src/main/res/raw/adhan.mp3
             echo 'window.NUR_HAS_ADHAN = true;' > www/flags.js
           fi
+          echo "window.NUR_BUILD = ${{ github.run_number }};" >> www/flags.js
           npx cap sync android
           cd android
           chmod +x gradlew
