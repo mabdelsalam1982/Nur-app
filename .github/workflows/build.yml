@@ -11,6 +11,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NUR_VERSION_CODE: ${{ github.run_number }}
+      NUR_VERSION_NAME: 1.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -79,10 +82,37 @@ jobs:
           grep -q "SHA-256 digest: c5e91010cf113b168c8bc4d26e47b042f6cbbef1c325ccc21d55560f6b4a680f" certs.txt \
             || { echo "::error::APK is not signed with the fixed Nur key"; exit 1; }
 
+      - name: Build the Google Play bundle (AAB)
+        working-directory: app
+        env:
+          UP_KS: ${{ secrets.NUR_UPLOAD_KEYSTORE }}
+          NUR_UPLOAD_PASSWORD: ${{ secrets.NUR_UPLOAD_PASSWORD }}
+        run: |
+          if [ -z "$UP_KS" ] || [ -z "$NUR_UPLOAD_PASSWORD" ]; then
+            echo "::warning::NUR_UPLOAD_KEYSTORE / NUR_UPLOAD_PASSWORD secrets are missing, so no Google Play bundle this time."
+            exit 0
+          fi
+          echo "$UP_KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/nur-upload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/nur-upload.jks" -storepass "$NUR_UPLOAD_PASSWORD" -alias nur-upload > /dev/null \
+            || { echo "::error::The upload key or its password is wrong. Paste NUR_UPLOAD_KEYSTORE.txt and upload-password.txt again."; exit 1; }
+          export NUR_UPLOAD_KEYSTORE="$RUNNER_TEMP/nur-upload.jks"
+          # Play version: no update check against GitHub (Play updates the app itself)
+          echo 'window.NUR_PLAY = true;' >> www/flags.js
+          npx cap copy android
+          cd android
+          for i in 1 2 3; do
+            ./gradlew bundleRelease --no-daemon --max-workers=2 && break
+            [ $i = 3 ] && exit 1
+            echo "::warning::Gradle failed (try $i), retrying in $((i*60))s"; sleep $((i*60))
+          done
+          cp app/build/outputs/bundle/release/app-release.aab ../../Nur-${{ github.run_number }}-play.aab
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v1.1.${{ github.run_number }}" "Nur-${{ github.run_number }}.apk" \
+          FILES="Nur-${{ github.run_number }}.apk"
+          [ -f "Nur-${{ github.run_number }}-play.aab" ] && FILES="$FILES Nur-${{ github.run_number }}-play.aab"
+          gh release create "v1.1.${{ github.run_number }}" $FILES \
             --title "Nur 1.1.${{ github.run_number }}" \
-            --notes "حمّل ملف APK وثبّته على جوالك"
+            --notes "حمّل ملف APK وثبّته على جوالك. ملف AAB (لو موجود) هو اللي بيترفع على جوجل بلاي."
