@@ -2,10 +2,15 @@
 
 في Play Console ← **Policy ← App content ← Data safety**. جاوب كده:
 
-1. **Does your app collect or share any of the required user data types?** ← **No**
-   - السبب: الموقع بيُستخدم على الجهاز بس لحساب المواقيت والقبلة ومش بيتبعت لأي حد. حسب تعريف جوجل، البيانات اللي بتفضل على الجهاز ومش بتتنقل منه مش بتعتبر «جمع».
-2. **Is all of the user data collected by your app encrypted in transit?** ← (مش هيظهر لو جاوبت No)
-3. **Do you provide a way for users to request that their data is deleted?** ← (مش هيظهر لو جاوبت No)
+1. **Does your app collect or share any of the required user data types?** ← **Yes**
+   - السبب: ميزة درجة الحرارة بتبعت موقع تقريبي (مقرّب لحوالي ١١ كم) لخدمة Open-Meteo. باقي الحسابات (المواقيت والقبلة) بتتم على الجهاز.
+2. **Is all of the user data collected by your app encrypted in transit?** ← **Yes** (الاتصال HTTPS)
+3. **Do you provide a way for users to request that their data is deleted?** ← **No** (مش بنخزّن أي بيانات على أي خادم)
+4. في قائمة الأنواع اختار **Location ← Approximate location** بس، وجاوب عنها:
+   - Collected ← **Yes** / Shared ← **No** (Open-Meteo مقدّم خدمة بيشتغل لحسابنا، وده مش بيتحسب «مشاركة»)
+   - Is this data processed ephemerally? ← **Yes**
+   - Is this data required or optional? ← **Users can choose** (فيه زرار يقفلها في الإعدادات)
+   - Why is this data collected? ← **App functionality**
 
 # استبيان تصنيف المحتوى (Content rating)
 
