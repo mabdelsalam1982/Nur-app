@@ -58,6 +58,8 @@ jobs:
         run: |
           npm install
           npm run build
+          # نموذج التسميع المتدرب على القرآن + مكتبة تشغيله (بنسخة ثابتة وبصمة متأكد منها)
+          bash scripts/fetch-asr.sh
           if [ -f ../adhan.mp3 ]; then
             mkdir -p android/app/src/main/res/raw
             cp ../adhan.mp3 android/app/src/main/res/raw/adhan.mp3
